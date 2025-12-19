@@ -1,0 +1,84 @@
+/**
+ * Shadowdark Assistant - Foundry VTT Module Styles
+ */
+
+.shadowdark-assistant-response {
+  background: rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+  padding: 10px;
+  margin: 5px 0;
+}
+
+.shadowdark-assistant-header {
+  font-size: 1.1em;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  color: #4a4a4a;
+}
+
+.shadowdark-assistant-content {
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+
+.shadowdark-assistant-sources {
+  margin-top: 10px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 3px;
+}
+
+.shadowdark-assistant-sources summary {
+  cursor: pointer;
+  font-weight: bold;
+  margin-bottom: 5px;
+  user-select: none;
+}
+
+.shadowdark-assistant-sources summary:hover {
+  color: #555;
+}
+
+.shadowdark-assistant-sources ul {
+  margin: 5px 0 0 0;
+  padding-left: 20px;
+  list-style-type: disc;
+}
+
+.shadowdark-assistant-sources li {
+  margin: 5px 0;
+  line-height: 1.4;
+}
+
+.shadowdark-assistant-sources .relevance {
+  color: #666;
+  font-size: 0.9em;
+  font-style: italic;
+}
+
+.shadowdark-assistant-thinking {
+  font-style: italic;
+  color: #666;
+  padding: 5px;
+}
+
+.shadowdark-assistant-error {
+  background: rgba(255, 0, 0, 0.1);
+  border: 1px solid rgba(255, 0, 0, 0.3);
+  border-radius: 5px;
+  padding: 10px;
+  margin: 5px 0;
+  color: #cc0000;
+}
+
+.shadowdark-assistant-error strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.shadowdark-assistant-error small {
+  font-size: 0.85em;
+  opacity: 0.8;
+}

@@ -1,0 +1,87 @@
+*.pdf
+*.pem
+start-shadowdark-service.bat
+foundry-module/scripts/main.js
+
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ChromaDB
+backend/data/chroma_db/
+
+# PDFs (user's rulebooks - don't commit)
+backend/data/pdfs/*.pdf
+
+# Keep the directory structure
+!backend/data/pdfs/.gitkeep
+!backend/data/chroma_db/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# Model cache
+backend/.cache/
+.cache/
+
+# Test files
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables
+.env.local
+.env.*.local
+
+*.pdf
+
+.claude/
+
+# Windows Service Scripts (user-specific)
+# Keep the .example templates, ignore the configured versions
+backend/start-shadowdark-service.bat
+backend/install-service.ps1
+
+# Foundry Module (user-specific)
+# Keep the .example template, ignore the configured version
+foundry-module/scripts/main.js

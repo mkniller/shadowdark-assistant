@@ -1,0 +1,173 @@
+# PowerShell script to install Shadowdark Assistant as a Windows Service (Template)
+# Must be run as Administrator
+#
+# SETUP INSTRUCTIONS:
+# 1. Copy this file to: install-service.ps1
+# 2. Update the paths in the Configuration section below
+# 3. Ensure you have copied and configured start-shadowdark-service.bat
+# 4. Run as Administrator: .\install-service.ps1
+
+# ============================================================================
+# CONFIGURATION - Update these paths for your system
+# ============================================================================
+
+$serviceName = "ShadowdarkAssistant"
+
+# Path to NSSM executable
+# Common locations:
+#   - C:\ProgramData\chocolatey\bin\nssm.exe (if installed via Chocolatey)
+#   - C:\Program Files\nssm\nssm.exe (if manually installed)
+# To install via Chocolatey: choco install nssm
+$nssmPath = "nssm.exe"  # Uses PATH, or specify full path
+
+# Path to your startup batch script
+# Should be in the same directory as this script
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$batchScriptPath = Join-Path $scriptDir "start-shadowdark-service.bat"
+
+# Path to the backend directory
+$backendDir = $scriptDir
+
+# Path to logs directory
+$logDir = Join-Path $backendDir "logs"
+
+# ============================================================================
+# SCRIPT LOGIC - No need to modify below this line
+# ============================================================================
+
+# Check if running as Administrator
+$isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host "ERROR: This script must be run as Administrator!" -ForegroundColor Red
+    Write-Host "Right-click PowerShell and select 'Run as Administrator'" -ForegroundColor Yellow
+    pause
+    exit 1
+}
+
+# Try to find NSSM
+$nssmFound = $false
+if (Get-Command $nssmPath -ErrorAction SilentlyContinue) {
+    $nssmFound = $true
+    $nssmPath = (Get-Command $nssmPath).Source
+} elseif (Test-Path $nssmPath) {
+    $nssmFound = $true
+}
+
+if (-not $nssmFound) {
+    Write-Host "ERROR: NSSM not found" -ForegroundColor Red
+    Write-Host ""
+    Write-Host "Please install NSSM using one of these methods:" -ForegroundColor Yellow
+    Write-Host "  1. Via Chocolatey: choco install nssm" -ForegroundColor Yellow
+    Write-Host "  2. Download from: https://nssm.cc/download" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Then update the `$nssmPath variable in this script." -ForegroundColor Yellow
+    pause
+    exit 1
+}
+
+# Check if batch script exists
+if (-not (Test-Path $batchScriptPath)) {
+    Write-Host "ERROR: Batch script not found at: $batchScriptPath" -ForegroundColor Red
+    Write-Host ""
+    Write-Host "Please ensure you have copied and configured:" -ForegroundColor Yellow
+    Write-Host "  start-shadowdark-service.bat.example -> start-shadowdark-service.bat" -ForegroundColor Yellow
+    pause
+    exit 1
+}
+
+# Create logs directory
+if (-not (Test-Path $logDir)) {
+    New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+    Write-Host "Created logs directory: $logDir" -ForegroundColor Green
+}
+
+# Check if service already exists
+$existingService = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+if ($existingService) {
+    Write-Host "Service '$serviceName' already exists." -ForegroundColor Yellow
+    $response = Read-Host "Do you want to remove and reinstall? (y/n)"
+    if ($response -eq 'y') {
+        Write-Host "Stopping service..."
+        & $nssmPath stop $serviceName
+        Start-Sleep -Seconds 2
+        Write-Host "Removing service..."
+        & $nssmPath remove $serviceName confirm
+        Start-Sleep -Seconds 2
+    } else {
+        Write-Host "Installation cancelled." -ForegroundColor Yellow
+        pause
+        exit 0
+    }
+}
+
+# Install the service
+Write-Host ""
+Write-Host "Installing service '$serviceName'..." -ForegroundColor Cyan
+& $nssmPath install $serviceName $batchScriptPath
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Failed to install service" -ForegroundColor Red
+    pause
+    exit 1
+}
+
+# Configure the service
+Write-Host "Configuring service..." -ForegroundColor Cyan
+
+# Set working directory
+& $nssmPath set $serviceName AppDirectory $backendDir
+
+# Set startup type to automatic
+& $nssmPath set $serviceName Start SERVICE_AUTO_START
+
+# Set display name and description
+& $nssmPath set $serviceName DisplayName "Shadowdark Assistant"
+& $nssmPath set $serviceName Description "RAG backend for Shadowdark RPG with LM Studio"
+
+# Configure logging
+& $nssmPath set $serviceName AppStdout "$logDir\service.log"
+& $nssmPath set $serviceName AppStderr "$logDir\service-error.log"
+
+# Rotate logs (10MB max)
+& $nssmPath set $serviceName AppStdoutCreationDisposition 4
+& $nssmPath set $serviceName AppStderrCreationDisposition 4
+& $nssmPath set $serviceName AppRotateFiles 1
+& $nssmPath set $serviceName AppRotateOnline 1
+& $nssmPath set $serviceName AppRotateBytes 10485760
+
+Write-Host ""
+Write-Host "Service installed successfully!" -ForegroundColor Green
+Write-Host ""
+Write-Host "Service Information:" -ForegroundColor Cyan
+Write-Host "  Name: $serviceName"
+Write-Host "  Startup: Automatic"
+Write-Host "  Logs: $logDir"
+Write-Host ""
+
+# Ask if user wants to start the service now
+$startNow = Read-Host "Do you want to start the service now? (y/n)"
+if ($startNow -eq 'y') {
+    Write-Host ""
+    Write-Host "Starting service..." -ForegroundColor Cyan
+    & $nssmPath start $serviceName
+    Start-Sleep -Seconds 3
+
+    # Check service status
+    $service = Get-Service -Name $serviceName
+    if ($service.Status -eq 'Running') {
+        Write-Host "Service started successfully!" -ForegroundColor Green
+    } else {
+        Write-Host "WARNING: Service may not have started correctly. Status: $($service.Status)" -ForegroundColor Yellow
+        Write-Host "Check logs at: $logDir" -ForegroundColor Yellow
+    }
+}
+
+Write-Host ""
+Write-Host "Management Commands:" -ForegroundColor Cyan
+Write-Host "  Start:   net start $serviceName"
+Write-Host "  Stop:    net stop $serviceName"
+Write-Host "  Restart: net stop $serviceName && net start $serviceName"
+Write-Host "  Status:  nssm status $serviceName"
+Write-Host "  Remove:  nssm remove $serviceName confirm"
+Write-Host ""
+pause

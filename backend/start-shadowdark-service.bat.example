@@ -1,0 +1,66 @@
+@echo off
+REM Shadowdark Assistant Startup Script (Template)
+REM Starts LM Studio and then the Shadowdark backend
+REM
+REM SETUP INSTRUCTIONS:
+REM 1. Copy this file to: start-shadowdark-service.bat
+REM 2. Edit the paths below to match your system
+REM 3. Test by running: start-shadowdark-service.bat
+REM 4. Install as service using: install-service.ps1
+
+echo Starting Shadowdark Assistant Service...
+echo.
+
+REM ============================================================================
+REM CONFIGURATION - Update these paths for your system
+REM ============================================================================
+
+REM Path to LM Studio executable
+REM Default locations:
+REM   - C:\Users\<YourUsername>\AppData\Local\Programs\LM Studio\LM Studio.exe
+REM   - C:\Program Files\LM Studio\LM Studio.exe
+set LM_STUDIO="C:\Users\<YourUsername>\AppData\Local\Programs\LM Studio\LM Studio.exe"
+
+REM Path to the backend directory (where this script is located)
+REM Example: C:\Users\<YourUsername>\GitHub\shadowdark-assistant\backend
+set BACKEND_DIR=%~dp0
+
+REM Path to uv executable
+REM Common locations:
+REM   - C:\Users\<YourUsername>\.local\bin\uv.exe
+REM   - Where uv is installed on your system (run: where uv)
+set UV_PATH=uv
+
+REM ============================================================================
+REM SCRIPT LOGIC - No need to modify below this line
+REM ============================================================================
+
+REM Change to backend directory
+cd /d %BACKEND_DIR%
+
+REM Start LM Studio
+echo [1/3] Starting LM Studio...
+start "" %LM_STUDIO%
+
+REM Wait for LM Studio to be ready (check if port 1234 is listening)
+echo [2/3] Waiting for LM Studio to be ready...
+:CHECK_LM_STUDIO
+timeout /t 5 /nobreak >nul
+netstat -an | findstr "127.0.0.1:1234" >nul
+if errorlevel 1 (
+    echo Still waiting for LM Studio...
+    goto CHECK_LM_STUDIO
+)
+echo LM Studio is ready!
+
+REM Additional wait to ensure server is fully initialized
+timeout /t 3 /nobreak >nul
+
+REM Start the backend
+echo [3/3] Starting Shadowdark backend on port 8001...
+%UV_PATH% run uvicorn main:app --host 0.0.0.0 --port 8001
+
+REM If we get here, the backend has stopped
+echo.
+echo Backend has stopped.
+pause

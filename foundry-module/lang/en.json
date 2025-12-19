@@ -1,0 +1,14 @@
+{
+  "SHADOWDARK_ASSISTANT": {
+    "settings": {
+      "backendUrl": {
+        "name": "Backend URL",
+        "hint": "URL of the RAG backend service (default: http://localhost:8000)"
+      }
+    },
+    "notifications": {
+      "backendError": "Failed to connect to Shadowdark Assistant backend. Make sure the backend is running.",
+      "processing": "Consulting Shadowdark rulebooks..."
+    }
+  }
+}

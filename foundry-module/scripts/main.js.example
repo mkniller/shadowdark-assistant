@@ -1,0 +1,171 @@
+/**
+ * Shadowdark Assistant - Foundry VTT Module (Template)
+ * Provides !sd chat command for querying Shadowdark rulebooks using local RAG
+ *
+ * SETUP INSTRUCTIONS:
+ * 1. Copy this file to: main.js
+ * 2. Update the default backend URL below (line 24) if needed
+ * 3. Install the module in Foundry VTT
+ * 4. Configure the backend URL in module settings if different from default
+ */
+
+const MODULE_ID = 'shadowdark-assistant';
+const COMMAND_PREFIX = '!sd';
+
+/**
+ * Initialize module settings
+ */
+Hooks.once('init', () => {
+  console.log('Shadowdark Assistant | Initializing');
+
+  // Register module settings
+  game.settings.register(MODULE_ID, 'backendUrl', {
+    name: game.i18n.localize('SHADOWDARK_ASSISTANT.settings.backendUrl.name'),
+    hint: game.i18n.localize('SHADOWDARK_ASSISTANT.settings.backendUrl.hint'),
+    scope: 'world',
+    config: true,
+    type: String,
+    // CONFIGURATION: Update this URL to match your backend location
+    // Examples:
+    //   - Local: 'http://localhost:8000'
+    //   - Remote: 'https://your-server.example.com:8000'
+    //   - Caddy proxy: 'https://foundry.yourdomain.com:8000'
+    default: 'http://localhost:8000'
+  });
+});
+
+/**
+ * Module ready
+ */
+Hooks.once('ready', () => {
+  console.log('Shadowdark Assistant | Ready');
+});
+
+/**
+ * Hook into chat message creation to intercept !sd commands
+ */
+Hooks.on('chatMessage', (chatLog, messageText, chatData) => {
+  // Check if message starts with !sd
+  if (messageText.trim().startsWith(COMMAND_PREFIX)) {
+    const query = messageText.substring(COMMAND_PREFIX.length).trim();
+
+    if (!query) {
+      ui.notifications.warn('Please provide a question after !sd');
+      return false;
+    }
+
+    // Handle the query
+    handleShadowdarkQuery(query, chatData);
+
+    // Prevent default chat processing
+    return false;
+  }
+});
+
+/**
+ * Handle a Shadowdark query by calling the backend
+ */
+async function handleShadowdarkQuery(query, chatData) {
+  try {
+    // Show "thinking" message
+    await ChatMessage.create({
+      content: `<div class="shadowdark-assistant-thinking">
+        <em>${game.i18n.localize('SHADOWDARK_ASSISTANT.notifications.processing')}</em>
+      </div>`,
+      speaker: ChatMessage.getSpeaker()
+    });
+
+    // Get backend URL from settings
+    const backendUrl = game.settings.get(MODULE_ID, 'backendUrl');
+
+    // Call backend API
+    const response = await fetch(`${backendUrl}/query`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ query: query })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Backend returned ${response.status}: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+
+    // Display response in chat
+    await ChatMessage.create({
+      content: formatResponse(data),
+      speaker: ChatMessage.getSpeaker()
+    });
+
+  } catch (error) {
+    console.error('Shadowdark Assistant | Error:', error);
+    ui.notifications.error(game.i18n.localize('SHADOWDARK_ASSISTANT.notifications.backendError'));
+
+    // Show error in chat
+    await ChatMessage.create({
+      content: `<div class="shadowdark-assistant-error">
+        <strong>Error:</strong> ${error.message}
+        <br><small>Make sure the backend is running at ${game.settings.get(MODULE_ID, 'backendUrl')}</small>
+      </div>`,
+      speaker: ChatMessage.getSpeaker()
+    });
+  }
+}
+
+/**
+ * Format the response from the backend
+ */
+function formatResponse(data) {
+  let html = `
+    <div class="shadowdark-assistant-response">
+      <div class="shadowdark-assistant-header">
+        <strong>Shadowdark Assistant</strong>
+      </div>
+      <div class="shadowdark-assistant-content">
+        ${data.response}
+      </div>
+  `;
+
+  // Add sources if available
+  if (data.sources && data.sources.length > 0) {
+    html += formatSources(data.sources);
+  }
+
+  html += `</div>`;
+
+  return html;
+}
+
+/**
+ * Format sources section
+ */
+function formatSources(sources) {
+  if (!sources || sources.length === 0) return '';
+
+  let html = `
+    <details class="shadowdark-assistant-sources">
+      <summary>Sources (${sources.length})</summary>
+      <ul>
+  `;
+
+  for (const source of sources) {
+    const relevancePercent = Math.round(source.relevance * 100);
+    html += `
+      <li>
+        <strong>${source.document}</strong> - Page ${source.page}
+        <span class="relevance">(${relevancePercent}% relevant)</span>
+      </li>
+    `;
+  }
+
+  html += `
+      </ul>
+    </details>
+  `;
+
+  return html;
+}
+
+console.log('Shadowdark Assistant | Module loaded');
